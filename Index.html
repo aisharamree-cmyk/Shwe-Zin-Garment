@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ရွှေဇင် အထည်ချုပ် စီမံခန့်ခွဲမှု</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font (for better readability) -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&display=swap');
+        body {
+            font-family: 'Padauk', sans-serif;
+            background-color: #f7f9fc;
+        }
+        .scroll-container {
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <div id="app" class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+        <header class="bg-indigo-600 shadow-xl rounded-lg mb-6 p-4">
+            <h1 class="text-3xl font-bold text-white text-center">ရွှေဇင် အထည်ချုပ် စီမံခန့်ခွဲမှု</h1>
+            <p id="user-id-display" class="text-sm text-indigo-200 text-center mt-1">အသုံးပြုသူ ID: loading...</p>
+        </header>
+
+        <!-- Manual Token Input Section -->
+        <div id="manual-auth-section" class="mb-6 p-4 bg-red-100 border border-red-300 rounded-lg shadow-md">
+            <h3 class="text-lg font-semibold text-red-700 mb-2">ကိုယ်ပိုင် Token ဖြည့်သွင်း၍ ဝင်ရောက်ခြင်း</h3>
+            <p class="text-sm text-red-600 mb-2">သင့်ရဲ့ Custom Auth Token ကို ဤနေရာတွင် ထည့်သွင်းပါ (Gmail ဖြင့် ဝင်လိုပါက)</p>
+            <div class="flex flex-col md:flex-row gap-2">
+                <input type="text" id="custom-token-input" placeholder="Custom Auth Token ကို ဤနေရာတွင် ကူးထည့်ပါ" class="flex-grow p-2 border rounded-lg focus:ring-red-500 focus:border-red-500 text-xs">
+                <button id="token-sign-in-btn" class="bg-red-500 text-white p-2 rounded-lg font-bold hover:bg-red-600 transition duration-150 whitespace-nowrap">Token ဖြည့်သွင်း၍ ဝင်ရောက်မည်</button>
+            </div>
+        </div>
+        
+        <!-- Navigation Buttons -->
+        <nav class="flex justify-center space-x-4 mb-8">
+            <button id="nav-employee" class="px-6 py-3 bg-indigo-500 text-white font-semibold rounded-xl shadow-lg hover:bg-indigo-700 transition duration-300">
+                ဝန်ထမ်း စာရင်းနှင့် မှတ်တမ်း
+            </button>
+            <button id="nav-trader" class="px-6 py-3 bg-gray-200 text-gray-800 font-semibold rounded-xl shadow-lg hover:bg-gray-300 transition duration-300">
+                ကုန်သည်နှင့် ပို့ဆောင်မှု
+            </button>
+        </nav>
+
+        <div id="loading" class="text-center text-lg text-indigo-600 font-bold hidden">ဒေတာများ တင်နေသည်...</div>
+        <div id="auth-status" class="text-center text-sm text-red-500 font-medium hidden mb-4">Firebase ချိတ်ဆက်မှု မပြီးဆုံးသေးပါ...</div>
+
+        <!-- Employee Management Section -->
+        <section id="employee-section" class="space-y-8 bg-white p-6 rounded-xl shadow-2xl">
+            <h2 class="text-2xl font-bold text-indigo-700 border-b pb-2">ဝန်ထမ်း စီမံခန့်ခွဲမှု</h2>
+
+            <!-- 1. Add New Employee Form -->
+            <div class="p-4 bg-indigo-50 rounded-lg">
+                <h3 class="text-xl font-semibold mb-3 text-indigo-600">ဝန်ထမ်း အသစ်ထည့်ရန်</h3>
+                <form id="employee-form" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <input type="text" id="emp-name" placeholder="အမည်" required class="p-2 border rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                    <input type="text" id="emp-position" placeholder="ရာထူး" required class="p-2 border rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                    <input type="text" id="emp-phone" placeholder="ဖုန်းနံပါတ်" class="p-2 border rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                    <input type="text" id="emp-address" placeholder="လိပ်စာ" class="p-2 border rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                    <input type="number" id="emp-age" placeholder="အသက်" min="15" class="p-2 border rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                    <input type="date" id="emp-start-date" required class="p-2 border rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                    <button type="submit" class="col-span-1 md:col-span-3 bg-green-500 text-white p-3 rounded-xl font-bold hover:bg-green-600 transition duration-150">ဝန်ထမ်း အသစ်ထည့်ရန်</button>
+                </form>
+            </div>
+
+            <!-- 2. Daily Production & Payroll Form -->
+            <div class="p-4 bg-yellow-50 rounded-lg">
+                <h3 class="text-xl font-semibold mb-3 text-yellow-700">နေ့စဉ် မှတ်တမ်း ထည့်သွင်းရန်</h3>
+                <form id="daily-record-form" class="space-y-4">
+                    <select id="record-employee-id" required class="w-full p-2 border rounded-lg focus:ring-yellow-500 focus:border-yellow-500">
+                        <option value="">ဝန်ထမ်း ရွေးချယ်ပါ</option>
+                    </select>
+
+                    <input type="date" id="record-date" required class="w-full p-2 border rounded-lg focus:ring-yellow-500 focus:border-yellow-500">
+
+                    <div class="flex space-x-4">
+                        <label class="flex items-center space-x-2">
+                            <input type="radio" name="status" value="Present" checked class="form-radio text-indigo-600">
+                            <span class="text-gray-700">တက်</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="radio" name="status" value="Absent" class="form-radio text-indigo-600">
+                            <span class="text-gray-700">ပျက်</span>
+                        </label>
+                    </div>
+
+                    <!-- Production/Payment Fields (Hidden if Absent) -->
+                    <div id="production-fields" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <input type="number" id="points" placeholder="ချုပ်သော ပွိုင့်အရေအတွက်" min="0" class="p-2 border rounded-lg focus:ring-yellow-500 focus:border-yellow-500">
+                        <input type="number" id="rate-per-point" placeholder="တစ်ပွိုင့်နှုန်းထား (ကျပ်)" value="10" min="0" class="p-2 border rounded-lg focus:ring-yellow-500 focus:border-yellow-500">
+                        <input type="number" id="advance-payment" placeholder="ကြိုထုတ်ငွေ (ကျပ်)" value="0" min="0" class="p-2 border rounded-lg focus:ring-yellow-500 focus:border-yellow-500">
+                        <input type="text" id="daily-wage-display" placeholder="လုပ်အားခ ရငွေ (တွက်ချက်)" readonly class="p-2 border rounded-lg bg-gray-100 font-semibold">
+                        <input type="text" id="remaining-due-display" placeholder="ရရန် ကျန်ငွေ (တွက်ချက်)" readonly class="p-2 border rounded-lg bg-gray-100 font-semibold">
+                    </div>
+
+                    <button type="submit" class="w-full bg-yellow-600 text-white p-3 rounded-xl font-bold hover:bg-yellow-700 transition duration-150">မှတ်တမ်း သိမ်းရန်</button>
+                </form>
+            </div>
+
+            <!-- 3. Employee & Record List Table -->
+            <div class="mt-8">
+                <h3 class="text-xl font-semibold mb-3 text-indigo-600">ဝန်ထမ်းများ စာရင်း</h3>
+                <div class="bg-gray-100 p-4 rounded-xl shadow-inner scroll-container">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50 sticky top-0">
+                            <tr>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">အမည် / ရာထူး</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ဆက်သွယ်ရန်</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">စတင်သည့်နေ့</th>
+                                <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">မှတ်တမ်းများ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="employee-list" class="bg-white divide-y divide-gray-200">
+                            <!-- Employee rows will be inserted here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Trader Management Section -->
+        <section id="trader-section" class="space-y-8 bg-white p-6 rounded-xl shadow-2xl hidden">
+            <h2 class="text-2xl font-bold text-teal-700 border-b pb-2">ကုန်သည် စီမံခန့်ခွဲမှု</h2>
+
+            <!-- 1. Add New Trader Form -->
+            <div class="p-4 bg-teal-50 rounded-lg">
+                <h3 class="text-xl font-semibold mb-3 text-teal-600">ကုန်သည် အသစ်ထည့်ရန်</h3>
+                <form id="trader-form" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <input type="text" id="trader-name" placeholder="ကုန်သည် အမည်" required class="p-2 border rounded-lg focus:ring-teal-500 focus:border-teal-500">
+                    <input type="text" id="trader-phone" placeholder="ဖုန်းနံပါတ်" class="p-2 border rounded-lg focus:ring-teal-500 focus:border-teal-500">
+                    <input type="text" id="trader-address" placeholder="လိပ်စာ" class="col-span-1 md:col-span-2 p-2 border rounded-lg focus:ring-teal-500 focus:border-teal-500">
+                    <button type="submit" class="col-span-1 md:col-span-4 bg-blue-500 text-white p-3 rounded-xl font-bold hover:bg-blue-600 transition duration-150">ကုန်သည် အသစ်ထည့်ရန်</button>
+                </form>
+            </div>
+
+            <!-- 2. Trader List and Delivery/Payment Tracking -->
+            <div class="mt-8">
+                <h3 class="text-xl font-semibold mb-3 text-teal-600">ကုန်သည်များ စာရင်းနှင့် ပို့ဆောင်မှု</h3>
+                <div id="trader-list" class="space-y-4">
+                    <!-- Trader cards will be inserted here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- General Message/Modal for Confirmation/Errors -->
+        <div id="message-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden items-center justify-center p-4 z-50">
+            <div class="bg-white p-6 rounded-xl shadow-2xl max-w-sm w-full">
+                <p id="modal-text" class="text-lg font-semibold text-center mb-4">သတိပေးချက်</p>
+                <button onclick="closeModal('message-modal')" class="w-full bg-indigo-500 text-white p-2 rounded-lg hover:bg-indigo-600">ပိတ်မည်</button>
+            </div>
+        </div>
+
+        <!-- Camera Modal -->
+        <div id="camera-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 hidden items-center justify-center p-4 z-50">
+            <div class="bg-white p-4 rounded-xl shadow-2xl max-w-3xl w-full">
+                <h3 class="text-xl font-bold mb-4 text-center">အထည်ပုံ ရိုက်ယူရန် ကင်မရာ</h3>
+                <video id="video" autoplay class="w-full rounded-lg mb-4 border-4 border-indigo-300"></video>
+                <canvas id="canvas" class="hidden"></canvas>
+                <div id="camera-controls" class="flex justify-center space-x-4">
+                    <button id="camera-grant" class="bg-green-500 text-white p-3 rounded-xl hover:bg-green-600 font-bold">ကင်မရာ ခွင့်ပြုချက် ပေးရန်</button>
+                    <button id="camera-capture" class="bg-indigo-500 text-white p-3 rounded-xl hover:bg-indigo-600 font-bold hidden">ရိုက်ယူမည်</button>
+                    <button id="camera-close" class="bg-red-500 text-white p-3 rounded-xl hover:bg-red-600 font-bold">ပိတ်မည်</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Daily Records Detail Modal -->
+        <div id="records-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden items-center justify-center p-4 z-50">
+            <div class="bg-white p-6 rounded-xl shadow-2xl max-w-3xl w-full">
+                <h3 id="records-modal-title" class="text-xl font-bold mb-4 border-b pb-2">ဝန်ထမ်း နေ့စဉ် မှတ်တမ်းများ</h3>
+                <div id="records-list" class="scroll-container bg-gray-50 p-3 rounded-lg space-y-2">
+                    <!-- Records will be displayed here -->
+                </div>
+                <button onclick="closeModal('records-modal')" class="mt-4 w-full bg-indigo-500 text-white p-2 rounded-lg hover:bg-indigo-600">ပိတ်မည်</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, addDoc, setDoc, onSnapshot, collection, query, where, getDocs, updateDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Set Firebase Log Level for debugging
+        setLogLevel('debug');
+
+        // --- Global Firebase & App Variables ---
+        // Canvas environment provides __app_id, __firebase_config, and __initial_auth_token automatically.
+        // We use them here for initialization.
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-shwezin-app';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let app, db, auth;
+        let userId = null;
+        let isAuthReady = false;
+
+        // --- DOM Elements ---
+        const employeeSection = document.getElementById('employee-section');
+        const traderSection = document.getElementById('trader-section');
+        const navEmployee = document.getElementById('nav-employee');
+        const navTrader = document.getElementById('nav-trader');
+        const employeeForm = document.getElementById('employee-form');
+        const dailyRecordForm = document.getElementById('daily-record-form');
+        const traderForm = document.getElementById('trader-form');
+        const employeeListEl = document.getElementById('employee-list');
+        const traderListEl = document.getElementById('trader-list');
+        const recordEmployeeSelect = document.getElementById('record-employee-id');
+        const productionFields = document.getElementById('production-fields');
+        const pointsInput = document.getElementById('points');
+        const rateInput = document.getElementById('rate-per-point');
+        const advanceInput = document.getElementById('advance-payment');
+        const dailyWageDisplay = document.getElementById('daily-wage-display');
+        const remainingDueDisplay = document.getElementById('remaining-due-display');
+
+        // Manual Auth Elements
+        const customTokenInput = document.getElementById('custom-token-input');
+        const tokenSignInBtn = document.getElementById('token-sign-in-btn');
+
+        // Camera Elements
+        const cameraModal = document.getElementById('camera-modal');
+        const videoElement = document.getElementById('video');
+        const canvasElement = document.getElementById('canvas');
+        const cameraGrantBtn = document.getElementById('camera-grant');
+        const cameraCaptureBtn = document.getElementById('camera-capture');
+        const cameraCloseBtn = document.getElementById('camera-close');
+        let currentStream = null;
+        let currentTraderId = null; // To store which trader delivery we are capturing for
+        let capturedImageBase64 = null; // To store the result
+
+        // Utility Functions
+
+        /** Shows a custom modal message. */
+        function showModal(message, modalId = 'message-modal') {
+            document.getElementById('modal-text').textContent = message;
+            document.getElementById(modalId).classList.remove('hidden');
+            document.getElementById(modalId).classList.add('flex');
+        }
+
+        /** * Closes a custom modal. 
+         * IMPORTANT: Must be attached to window for HTML onclick to work.
+         */
+        window.closeModal = function(modalId) {
+            // Restore default message-modal content if it was used for image viewing
+            if (modalId === 'message-modal') {
+                const modalContent = document.getElementById('message-modal').querySelector('.bg-white');
+                modalContent.innerHTML = `
+                    <p id="modal-text" class="text-lg font-semibold text-center mb-4">သတိပေးချက်</p>
+                    <button onclick="closeModal('message-modal')" class="w-full bg-indigo-500 text-white p-2 rounded-lg hover:bg-indigo-600">ပိတ်မည်</button>
+                `;
+            }
+
+            document.getElementById(modalId).classList.add('hidden');
+            document.getElementById(modalId).classList.remove('flex');
+        }
+
+        /** Retries a function with exponential backoff */
+        async function exponentialBackoff(fn, maxRetries = 5, delay = 1000) {
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    return await fn();
+                } catch (error) {
+                    if (i === maxRetries - 1) {
+                        console.error(`Attempt ${i + 1} failed. Max retries reached.`);
+                        throw error;
+                    }
+                    // Wait for an increasing delay
+                    await new Promise(resolve => setTimeout(resolve, delay * Math.pow(2, i)));
+                }
+            }
+        }
+
+        /** Helper to get Firestore Path for Private Data */
+        function getPrivateCollectionPath(collectionName) {
+            if (!userId) throw new Error("User not authenticated.");
+            return `artifacts/${appId}/users/${userId}/${collectionName}`;
+        }
+
+        // --- View Management ---
+        let currentView = 'employee';
+        function switchView(view) {
+            currentView = view;
+            if (view === 'employee') {
+                employeeSection.classList.remove('hidden');
+                traderSection.classList.add('hidden');
+                navEmployee.classList.replace('bg-gray-200', 'bg-indigo-500');
+                navEmployee.classList.replace('text-gray-800', 'text-white');
+                navTrader.classList.replace('bg-indigo-500', 'bg-gray-200');
+                navTrader.classList.replace('text-white', 'text-gray-800');
+            } else { // trader view
+                employeeSection.classList.add('hidden');
+                traderSection.classList.remove('hidden');
+                navEmployee.classList.replace('bg-indigo-500', 'bg-gray-200');
+                navEmployee.classList.replace('text-white', 'text-gray-800');
+                navTrader.classList.replace('bg-gray-200', 'bg-indigo-500');
+                navTrader.classList.replace('text-white', 'text-gray-800');
+            }
+        }
+
+        navEmployee.addEventListener('click', () => switchView('employee'));
+        navTrader.addEventListener('click', () => switchView('trader'));
+
+
+        // --- Authentication and Initialization (Updated for manual token) ---
+
+        /** Attempts to sign in using the provided token (or the environment token if manual token is null) */
+        async function signInUser(token) {
+            if (token && token.length > 0) {
+                // Use custom token
+                await exponentialBackoff(() => signInWithCustomToken(auth, token));
+                showModal("Token ဖြင့် ဝင်ရောက်ခြင်း အောင်မြင်ပါသည်။");
+                document.getElementById('manual-auth-section').classList.add('hidden');
+            } else {
+                // Use anonymous sign in
+                await exponentialBackoff(() => signInAnonymously(auth));
+                // Do not hide manual auth section, user might want to override anonymous user
+            }
+        }
+
+        tokenSignInBtn.addEventListener('click', async () => {
+            const token = customTokenInput.value.trim();
+            if (token.length > 0) {
+                try {
+                    document.getElementById('loading').classList.remove('hidden');
+                    document.getElementById('auth-status').textContent = 'Token ဖြင့် ဝင်ရောက်ရန် ကြိုးစားနေသည်...';
+                    await signInUser(token);
+                } catch (error) {
+                    console.error("Manual Token Sign-in Error:", error);
+                    showModal(`Token ဖြင့် ဝင်ရောက်ရာတွင် အမှားဖြစ်ပွား: ${error.code}. Token မှန်ကန်မှု ရှိမရှိ စစ်ဆေးပါ။`);
+                    document.getElementById('auth-status').textContent = 'Token ဖြင့် ဝင်ရောက်ခြင်း အမှား';
+                } finally {
+                    document.getElementById('loading').classList.add('hidden');
+                }
+            } else {
+                showModal("ကျေးဇူးပြု၍ Token ကို ဖြည့်သွင်းပါ။");
+            }
+        });
+
+
+        async function initializeFirebase() {
+            try {
+                // Initialize Firebase App
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                document.getElementById('auth-status').classList.remove('hidden');
+                document.getElementById('auth-status').textContent = 'Firebase စတင် ချိတ်ဆက်နေသည်...';
+
+                // 1. Set up Auth State Listener (Critical for user state and data fetching)
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        document.getElementById('user-id-display').textContent = `အသုံးပြုသူ ID: ${userId}`;
+                        isAuthReady = true;
+                        document.getElementById('auth-status').classList.add('hidden');
+                        document.getElementById('loading').classList.add('hidden'); // Hide loading once ready
+
+                        // Start real-time listeners only after auth is ready
+                        setupRealTimeListeners();
+                    } else {
+                        // User is signed out, or initial sign-in failed/not completed
+                        console.warn("User state changed to signed out or initial sign-in not yet complete.");
+                        isAuthReady = false;
+                        userId = null;
+                        // Keep auth-status visible to show status
+                        document.getElementById('auth-status').textContent = 'Firebase ချိတ်ဆက်မှု အဆင်မပြေသေးပါ / ဝင်ရောက်ရန် လိုအပ်သည်';
+                        document.getElementById('auth-status').classList.remove('hidden');
+                        document.getElementById('loading').classList.add('hidden');
+
+                        // Clear lists if user signs out
+                        employeeListEl.innerHTML = '';
+                        traderListEl.innerHTML = '';
+                        recordEmployeeSelect.innerHTML = '<option value="">ဝန်ထမ်း ရွေးချယ်ပါ</option>';
+                    }
+                });
+
+                // 2. Attempt initial sign-in using the environment's token (if available) or anonymously
+                // This is a fire-and-forget promise, the onAuthStateChanged listener handles the result.
+                // Note: We check if the environment token is NOT empty string or null.
+                const tokenToUse = initialAuthToken && initialAuthToken.length > 0 ? initialAuthToken : null;
+                if (tokenToUse) {
+                    console.log("Attempting sign-in with environment custom token.");
+                    await signInUser(tokenToUse).catch(err => {
+                        console.error("Initial environment token sign-in failed, trying anonymous fallback.", err);
+                        // If custom token fails (e.g., expired/invalid), try anonymous as fallback
+                        return signInUser(null); 
+                    });
+                } else {
+                    console.log("Environment token not available. Attempting anonymous sign-in.");
+                    await signInUser(null);
+                }
+
+
+            } catch (error) {
+                console.error("Firebase Initialization/Authentication Error:", error);
+                showModal(`Firebase စတင်ချိန်တွင် အမှား: ${error.code}. ကျေးဇူးပြု၍ စမ်းသပ်ပါ။`);
+                document.getElementById('auth-status').textContent = `Firebase ချိတ်ဆက်မှု အမှား: ${error.code}`;
+                document.getElementById('auth-status').classList.remove('hidden');
+                document.getElementById('loading').classList.add('hidden');
+            }
+        }
+
+        // --- Data Listeners ---
+        function setupRealTimeListeners() {
+            if (!isAuthReady) return;
+
+            // 1. Employee Listener
+            const employeeQuery = query(collection(db, getPrivateCollectionPath('employees')));
+            onSnapshot(employeeQuery, (snapshot) => {
+                const employees = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderEmployeeList(employees);
+                populateEmployeeSelect(employees);
+            }, (error) => {
+                console.error("Employee Listener Error:", error);
+                showModal("ဝန်ထမ်းစာရင်း ဒေတာရယူရာတွင် အမှားဖြစ်ပွားပါသည်။");
+            });
+
+            // 2. Trader Listener
+            const traderQuery = query(collection(db, getPrivateCollectionPath('traders')));
+            onSnapshot(traderQuery, (snapshot) => {
+                const traders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderTraderList(traders);
+            }, (error) => {
+                console.error("Trader Listener Error:", error);
+                showModal("ကုန်သည်စာရင်း ဒေတာရယူရာတွင် အမှားဖြစ်ပွားပါသည်။");
+            });
+        }
+
+        // --- Employee CRUD ---
+        employeeForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!isAuthReady) return showModal("ခွင့်ပြုချက် အတည်ပြုခြင်း မပြီးဆုံးသေးပါ၊ ခဏစောင့်ပေးပါ။");
+
+            const newEmployee = {
+                name: document.getElementById('emp-name').value,
+                position: document.getElementById('emp-position').value,
+                phone: document.getElementById('emp-phone').value || '',
+                address: document.getElementById('emp-address').value || '',
+                age: parseInt(document.getElementById('emp-age').value) || null,
+                startDate: document.getElementById('emp-start-date').value,
+            };
+
+            try {
+                await exponentialBackoff(() => addDoc(collection(db, getPrivateCollectionPath('employees')), newEmployee));
+                showModal(`ဝန်ထမ်း "${newEmployee.name}" အား အောင်မြင်စွာ ထည့်သွင်းပြီးပါပြီ။`);
+                employeeForm.reset();
+            } catch (error) {
+                console.error("Error adding employee:", error);
+                showModal("ဝန်ထမ်းထည့်သွင်းရာတွင် အမှားဖြစ်ပွားပါသည်။");
+            }
+        });
+
+        // --- Daily Record Logic ---
+
+        // Calculation function
+        function calculateDailyPay() {
+            const points = parseFloat(pointsInput.value) || 0;
+            const rate = parseFloat(rateInput.value) || 0;
+            const advance = parseFloat(advanceInput.value) || 0;
+
+            const dailyWage = points * rate;
+            const remainingDue = dailyWage - advance;
+
+            dailyWageDisplay.value = `${dailyWage.toFixed(2)} ကျပ်`;
+            remainingDueDisplay.value = `${remainingDue.toFixed(2)} ကျပ်`;
+            dailyWageDisplay.dataset.wage = dailyWage;
+            remainingDueDisplay.dataset.due = remainingDue;
+        }
+
+        // Listeners for calculation
+        pointsInput.addEventListener('input', calculateDailyPay);
+        rateInput.addEventListener('input', calculateDailyPay);
+        advanceInput.addEventListener('input', calculateDailyPay);
+        document.querySelectorAll('input[name="status"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                if (e.target.value === 'Present') {
+                    productionFields.classList.remove('hidden');
+                    pointsInput.setAttribute('required', 'true');
+                } else {
+                    productionFields.classList.add('hidden');
+                    pointsInput.removeAttribute('required');
+                }
+            });
+        });
+        // Initial setup for production fields visibility
+        document.querySelector('input[name="status"][value="Present"]').checked = true;
+        productionFields.classList.remove('hidden');
+        pointsInput.setAttribute('required', 'true');
+        calculateDailyPay(); // Initial calculation
+
+        dailyRecordForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!isAuthReady) return showModal("ခွင့်ပြုချက် အတည်ပြုခြင်း မပြီးဆုံးသေးပါ၊ ခဏစောင့်ပေးပါ။");
+
+            const employeeId = document.getElementById('record-employee-id').value;
+            const date = document.getElementById('record-date').value;
+            const status = document.querySelector('input[name="status"]:checked').value;
+
+            if (!employeeId) return showModal("ဝန်ထမ်း ရွေးချယ်ရန် လိုအပ်ပါသည်။");
+
+            const newRecord = {
+                employeeId: employeeId,
+                date: date,
+                status: status,
+                points: status === 'Present' ? (parseFloat(pointsInput.value) || 0) : 0,
+                ratePerPoint: status === 'Present' ? (parseFloat(rateInput.value) || 0) : 0,
+                dailyWage: status === 'Present' ? parseFloat(dailyWageDisplay.dataset.wage) : 0,
+                advancePayment: status === 'Present' ? (parseFloat(advanceInput.value) || 0) : 0,
+                remainingDue: status === 'Present' ? parseFloat(remainingDueDisplay.dataset.due) : 0,
+            };
+
+            // Check if record for this date already exists for the employee
+            const q = query(collection(db, getPrivateCollectionPath('daily_records')),
+                where("employeeId", "==", employeeId),
+                where("date", "==", date)
+            );
+
+            try {
+                const existingDocs = await exponentialBackoff(() => getDocs(q));
+
+                if (existingDocs.empty) {
+                    // Add new record
+                    await exponentialBackoff(() => addDoc(collection(db, getPrivateCollectionPath('daily_records')), newRecord));
+                    showModal(`ဝန်ထမ်းအတွက် နေ့စွဲ ${date} မှတ်တမ်းအား အောင်မြင်စွာ ထည့်သွင်းပြီးပါပြီ။`);
+                } else {
+                    // Update existing record
+                    const docId = existingDocs.docs[0].id;
+                    await exponentialBackoff(() => updateDoc(doc(db, getPrivateCollectionPath('daily_records'), docId), newRecord));
+                    showModal(`ဝန်ထမ်းအတွက် နေ့စွဲ ${date} မှတ်တမ်းအား အောင်မြင်စွာ ပြင်ဆင်ပြီးပါပြီ။`);
+                }
+                dailyRecordForm.reset();
+                document.getElementById('record-date').valueAsDate = new Date(); // Reset date field to current date
+            } catch (error) {
+                console.error("Error saving daily record:", error);
+                showModal("နေ့စဉ်မှတ်တမ်း သိမ်းဆည်းရာတွင် အမှားဖြစ်ပွားပါသည်။");
+            }
+        });
+
+
+        // --- Trader CRUD & Delivery Logic ---
+        traderForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!isAuthReady) return showModal("ခွင့်ပြုချက် အတည်ပြုခြင်း မပြီးဆုံးသေးပါ၊ ခဏစောင့်ပေးပါ။");
+
+            const newTrader = {
+                name: document.getElementById('trader-name').value,
+                phone: document.getElementById('trader-phone').value || '',
+                address: document.getElementById('trader-address').value || '',
+                deliveries: [] // Array to store delivery records
+            };
+
+            try {
+                await exponentialBackoff(() => addDoc(collection(db, getPrivateCollectionPath('traders')), newTrader));
+                showModal(`ကုန်သည် "${newTrader.name}" အား အောင်မြင်စွာ ထည့်သွင်းပြီးပါပြီ။`);
+                traderForm.reset();
+            } catch (error) {
+                console.error("Error adding trader:", error);
+                showModal("ကုန်သည်ထည့်သွင်းရာတွင် အမှားဖြစ်ပွားပါသည်။");
+            }
+        });
+
+
+        // --- Rendering Functions ---
+
+        function populateEmployeeSelect(employees) {
+            recordEmployeeSelect.innerHTML = '<option value="">ဝန်ထမ်း ရွေးချယ်ပါ</option>';
+            employees.forEach(emp => {
+                const option = document.createElement('option');
+                option.value = emp.id;
+                option.textContent = `${emp.name} (${emp.position})`;
+                recordEmployeeSelect.appendChild(option);
+            });
+        }
+
+        function renderEmployeeList(employees) {
+            employeeListEl.innerHTML = '';
+            employees.forEach(emp => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-indigo-50 transition duration-150';
+                row.innerHTML = `
+                    <td class="px-4 py-4 whitespace-nowrap">
+                        <div class="text-sm font-medium text-gray-900">${emp.name}</div>
+                        <div class="text-xs text-gray-500">${emp.position}</div>
+                    </td>
+                    <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-500">
+                        ${emp.phone}<br>
+                        <span class="text-xs">${emp.address}</span>
+                    </td>
+                    <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-500">${emp.startDate} (${emp.age ? `${emp.age}နှစ်` : ''})</td>
+                    <td class="px-4 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button data-employee-id="${emp.id}" data-employee-name="${emp.name}" class="view-records-btn bg-indigo-500 text-white px-3 py-1 rounded-full text-xs hover:bg-indigo-600">
+                            မှတ်တမ်းကြည့်ရန်
+                        </button>
+                    </td>
+                `;
+                employeeListEl.appendChild(row);
+            });
+            // Attach event listeners to the new buttons
+            document.querySelectorAll('.view-records-btn').forEach(btn => {
+                btn.addEventListener('click', () => showEmployeeRecords(btn.dataset.employeeId, btn.dataset.employeeName));
+            });
+        }
+
+        async function showEmployeeRecords(employeeId, employeeName) {
+            document.getElementById('records-modal-title').textContent = `${employeeName} ၏ နေ့စဉ် မှတ်တမ်းများ`;
+            const recordsList = document.getElementById('records-list');
+            recordsList.innerHTML = '<p class="text-center text-gray-500">မှတ်တမ်းများ တင်နေသည်...</p>';
+
+            try {
+                const q = query(collection(db, getPrivateCollectionPath('daily_records')),
+                    where("employeeId", "==", employeeId)
+                );
+                const snapshot = await exponentialBackoff(() => getDocs(q));
+
+                if (snapshot.empty) {
+                    recordsList.innerHTML = '<p class="text-center text-gray-500">မှတ်တမ်းများ မရှိသေးပါ</p>';
+                } else {
+                    recordsList.innerHTML = '';
+                    // Sort records by date descending
+                    const records = snapshot.docs.map(doc => doc.data()).sort((a, b) => b.date.localeCompare(a.date));
+
+                    records.forEach(record => {
+                        const isPresent = record.status === 'Present';
+                        const item = document.createElement('div');
+                        item.className = `p-3 rounded-lg shadow-sm ${isPresent ? 'bg-white border-l-4 border-yellow-500' : 'bg-gray-200 border-l-4 border-red-500'}`;
+                        item.innerHTML = `
+                            <div class="font-bold text-lg">${record.date} - ${record.status === 'Present' ? 'တက်' : 'ပျက်'}</div>
+                            ${isPresent ? `
+                            <div class="grid grid-cols-2 text-sm mt-1 gap-1">
+                                <span class="text-gray-600">ပွိုင့်:</span><span class="font-semibold">${record.points}</span>
+                                <span class="text-gray-600">နှုန်းထား:</span><span class="font-semibold">${record.ratePerPoint} ကျပ်</span>
+                                <span class="text-gray-600">ရငွေ:</span><span class="font-bold text-green-700">${record.dailyWage.toFixed(2)} ကျပ်</span>
+                                <span class="text-gray-600">ကြိုထုတ်:</span><span class="font-semibold">${record.advancePayment.toFixed(2)} ကျပ်</span>
+                                <span class="text-gray-600">ကျန်ငွေ:</span><span class="font-bold ${record.remainingDue >= 0 ? 'text-blue-700' : 'text-red-700'}">${record.remainingDue.toFixed(2)} ကျပ်</span>
+                            </div>
+                            ` : ''}
+                        `;
+                        recordsList.appendChild(item);
+                    });
+                }
+                document.getElementById('records-modal').classList.remove('hidden');
+                document.getElementById('records-modal').classList.add('flex');
+            } catch (error) {
+                console.error("Error fetching records:", error);
+                recordsList.innerHTML = '<p class="text-center text-red-500">မှတ်တမ်းများ ရယူရာတွင် အမှားဖြစ်ပွားပါသည်။</p>';
+            }
+        }
+
+
+        function renderTraderList(traders) {
+            traderListEl.innerHTML = '';
+            traders.forEach(trader => {
+                const card = document.createElement('div');
+                card.className = 'bg-white p-5 border border-teal-200 rounded-xl shadow-md space-y-3';
+                card.innerHTML = `
+                    <h4 class="text-xl font-bold text-teal-700">${trader.name}</h4>
+                    <p class="text-sm text-gray-600">ဖုန်း: ${trader.phone || '-'}</p>
+                    <p class="text-sm text-gray-600">လိပ်စာ: ${trader.address || '-'}</p>
+
+                    <div class="border-t pt-3 mt-3 space-y-3">
+                        <h5 class="font-semibold text-indigo-600">ပို့ဆောင်မှု အသစ် ထည့်ရန်</h5>
+                        <form id="delivery-form-${trader.id}" class="delivery-form space-y-2" data-trader-id="${trader.id}">
+                            <input type="date" name="deliveryDate" required class="w-full p-2 border rounded-lg">
+                            <input type="number" name="paymentReceived" placeholder="ပေးချေငွေ (ကျပ်)" min="0" value="0" class="w-full p-2 border rounded-lg">
+                            <div class="flex items-center space-x-2">
+                                <button type="button" class="camera-trigger bg-pink-500 text-white p-2 rounded-lg text-sm hover:bg-pink-600 flex items-center" data-trader-id="${trader.id}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 5a2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V7a2 2 0 00-2-2h-1.586a1 1 0 01-.707-.293l-1.121-1.121A.5.5 0 0011.586 3H8.414A.5.5 0 008 3.414L6.879 4.536A1 1 0 016.172 5H4zm12 3a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd" /></svg>
+                                    အထည်ပုံ ရိုက်ရန်
+                                </button>
+                                <img id="delivery-img-preview-${trader.id}" class="w-10 h-10 rounded-lg object-cover border hidden" alt="Garment Preview">
+                            </div>
+                            <button type="submit" class="w-full bg-teal-600 text-white p-2 rounded-lg font-bold hover:bg-teal-700">ပို့ဆောင်မှု မှတ်တမ်း သိမ်းရန်</button>
+                        </form>
+                    </div>
+
+                    <div class="mt-4 border-t pt-3">
+                        <h5 class="font-semibold text-gray-700 mb-2">ယခင် ပို့ဆောင်မှု မှတ်တမ်းများ (${trader.deliveries.length})</h5>
+                        <div class="max-h-48 overflow-y-auto bg-gray-50 p-2 rounded-lg space-y-2 text-sm">
+                            ${trader.deliveries && trader.deliveries.length > 0 ? trader.deliveries.map(d => `
+                                <div class="flex items-center justify-between p-2 bg-white rounded-lg shadow-sm">
+                                    <div class="flex-grow">
+                                        <span class="font-medium">${d.date}</span>: <span class="text-green-600 font-bold">${d.paymentReceived.toLocaleString('my')} ကျပ်</span>
+                                    </div>
+                                    ${d.garmentImageBase64 ? `<img src="${d.garmentImageBase64}" class="w-8 h-8 rounded-md object-cover cursor-pointer" onclick="showImageModal('${d.garmentImageBase64}')" alt="Garment Photo">` : '<span class="text-xs text-gray-400">ပုံမရှိပါ</span>'}
+                                </div>
+                            `).join('') : '<p class="text-center text-gray-500">ပို့ဆောင်မှု မှတ်တမ်း မရှိသေးပါ</p>'}
+                        </div>
+                    </div>
+                `;
+                traderListEl.appendChild(card);
+            });
+
+            // Reattach event listeners to all newly rendered forms/buttons
+            document.querySelectorAll('.delivery-form').forEach(form => {
+                form.addEventListener('submit', handleDeliverySubmit);
+            });
+            document.querySelectorAll('.camera-trigger').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const traderId = e.currentTarget.dataset.traderId;
+                    openCameraModal(traderId);
+                });
+            });
+        }
+        
+        // Ensure showImageModal is attached to window for HTML onclick to work
+        window.showImageModal = (base64Image) => {
+             // Create an image element and put it into the modal body for large view
+             const imageHtml = `<div class="p-2 flex justify-center"><img src="${base64Image}" class="max-w-full max-h-[80vh] h-auto rounded-lg shadow-xl" alt="Garment Photo"></div>`;
+             // Show modal, but bypass the default text and inject HTML
+             const modal = document.getElementById('message-modal');
+             const modalContent = modal.querySelector('.bg-white');
+             
+             // Temporarily change content structure for image display
+             modalContent.innerHTML = `
+                <h3 class="text-xl font-bold text-center mb-4">အထည်ပုံ အကြီးချဲ့ကြည့်ခြင်း</h3>
+                ${imageHtml}
+                <button onclick="closeModal('message-modal')" class="mt-4 w-full bg-indigo-500 text-white p-2 rounded-lg hover:bg-indigo-600">ပိတ်မည်</button>
+             `;
+             
+             modal.classList.remove('hidden');
+             modal.classList.add('flex');
+        }
+
+        async function handleDeliverySubmit(e) {
+            e.preventDefault();
+            if (!isAuthReady) return showModal("ခွင့်ပြုချက် အတည်ပြုခြင်း မပြီးဆုံးသေးပါ၊ ခဏစောင့်ပေးပါ။");
+
+            const traderId = e.currentTarget.dataset.traderId;
+            const deliveryDate = e.currentTarget.querySelector('[name="deliveryDate"]').value;
+            const payment = parseFloat(e.currentTarget.querySelector('[name="paymentReceived"]').value) || 0;
+            
+            // Check if there is an image URL in the preview element
+            const previewImg = document.getElementById(`delivery-img-preview-${traderId}`);
+            const imageBase64 = previewImg.classList.contains('hidden') ? null : previewImg.src;
+
+            const newDelivery = {
+                date: deliveryDate,
+                paymentReceived: payment,
+                garmentImageBase64: imageBase64 // Save the base64 string or null
+            };
+
+            try {
+                // Fetch the current trader document
+                const traderRef = doc(db, getPrivateCollectionPath('traders'), traderId);
+                const traderDoc = await exponentialBackoff(() => getDoc(traderRef));
+                const traderData = traderDoc.data();
+
+                if (traderData) {
+                    // Update deliveries array
+                    const updatedDeliveries = [...(traderData.deliveries || []), newDelivery];
+                    await exponentialBackoff(() => updateDoc(traderRef, { deliveries: updatedDeliveries }));
+                    showModal(`ကုန်သည် ${traderData.name} သို့ ပို့ဆောင်မှု မှတ်တမ်းအား အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ။`);
+                    e.currentTarget.reset();
+                    previewImg.src = ''; // Clear image source
+                    previewImg.classList.add('hidden'); // Clear preview
+                }
+
+            } catch (error) {
+                console.error("Error saving delivery record:", error);
+                showModal("ပို့ဆောင်မှု မှတ်တမ်း သိမ်းဆည်းရာတွင် အမှားဖြစ်ပွားပါသည်။");
+            }
+        }
+
+
+        // --- Camera Logic ---
+
+        function openCameraModal(traderId) {
+            currentTraderId = traderId;
+            cameraModal.classList.remove('hidden');
+            cameraModal.classList.add('flex');
+            cameraCaptureBtn.classList.add('hidden');
+            cameraGrantBtn.classList.remove('hidden');
+            videoElement.classList.remove('hidden');
+            canvasElement.classList.add('hidden');
+            videoElement.srcObject = null; // Clear previous stream
+            capturedImageBase64 = null; // Reset captured image
+            cameraCaptureBtn.textContent = 'ရိုက်ယူမည်'; // Reset button text
+        }
+
+        cameraCloseBtn.addEventListener('click', () => {
+            stopCameraStream();
+            closeModal('camera-modal');
+        });
+
+        function stopCameraStream() {
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+                videoElement.srcObject = null;
+                currentStream = null;
+            }
+        }
+
+        cameraGrantBtn.addEventListener('click', async () => {
+            try {
+                // Request camera access
+                currentStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                videoElement.srcObject = currentStream;
+                cameraGrantBtn.classList.add('hidden');
+                cameraCaptureBtn.classList.remove('hidden');
+                // The main message modal is used here to inform the user
+                document.getElementById('modal-text').textContent = "ကင်မရာ ဖွင့်ထားပါပြီ။ ဓါတ်ပုံရိုက်ရန် 'ရိုက်ယူမည်' ကို နှိပ်ပါ။";
+                document.getElementById('message-modal').classList.remove('hidden');
+                document.getElementById('message-modal').classList.add('flex');
+
+
+            } catch (err) {
+                console.error("Error accessing camera:", err);
+                showModal("ကင်မရာ ခွင့်ပြုချက် ပေးရန် သို့မဟုတ် ကင်မရာကို အခြား app တွင် သုံးနေခြင်း ရှိမရှိ စစ်ဆေးပါ။");
+                cameraGrantBtn.classList.remove('hidden'); // Keep grant button visible
+                cameraCaptureBtn.classList.add('hidden');
+            }
+        });
+
+        cameraCaptureBtn.addEventListener('click', () => {
+            if (!currentStream) return;
+
+            // Set canvas dimensions to match video stream
+            const videoWidth = videoElement.videoWidth;
+            const videoHeight = videoElement.videoHeight;
+            canvasElement.width = videoWidth;
+            canvasElement.height = videoHeight;
+
+            // Draw the current video frame onto the canvas
+            const context = canvasElement.getContext('2d');
+            context.drawImage(videoElement, 0, 0, videoWidth, videoHeight);
+
+            // Get the image data URL (Base64)
+            capturedImageBase64 = canvasElement.toDataURL('image/png'); // Can use image/jpeg for smaller size
+
+            // Display preview and hide video
+            videoElement.classList.add('hidden');
+            canvasElement.classList.remove('hidden');
+            cameraCaptureBtn.textContent = 'ထပ်မံ ရိုက်ယူမည်'; // Change button text for re-capture
+
+            // Update the delivery form preview
+            if (currentTraderId) {
+                const previewImg = document.getElementById(`delivery-img-preview-${currentTraderId}`);
+                previewImg.src = capturedImageBase64;
+                previewImg.classList.remove('hidden');
+            }
+
+            // Stop the stream now that image is captured (optional, but good practice)
+            stopCameraStream();
+        });
+
+
+        // --- Startup ---
+        window.onload = function() {
+            document.getElementById('loading').classList.remove('hidden');
+            // Set default date for daily record
+            document.getElementById('record-date').valueAsDate = new Date();
+            initializeFirebase();
+        };
+
+    </script>
+</body>
+</html>
